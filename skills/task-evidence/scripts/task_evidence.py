@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 CAPTURE_BYTES = 32 * 1024
+STRONG_CAPTURE_BYTES = 128 * 1024
 EXPIRY_SECONDS = 30 * 24 * 60 * 60
 COUNTS = re.compile(
     r"(\d+) (passed|failed|skipped|xfailed|xpassed|deselected|errors?|todo)\b"
@@ -111,6 +112,10 @@ def test_counts(tail: bytes | bytearray, reporter: str) -> dict[str, int] | None
 def run(
     args: argparse.Namespace, worktree: Path, root: Path, command: list[str]
 ) -> int:
+    mode = args.mode
+    pin = args.pin or mode == "strong"
+    capture_output = args.capture_output or mode != "light"
+    capture_bytes = STRONG_CAPTURE_BYTES if mode == "strong" else CAPTURE_BYTES
     cwd = Path.cwd()
     before = snapshot(worktree)
     store_error = None
@@ -132,7 +137,7 @@ def run(
                 while chunk := child.stdout.read(CAPTURE_BYTES):
                     output_bytes += len(chunk)
                     tail.extend(chunk)
-                    del tail[:-CAPTURE_BYTES]
+                    del tail[:-capture_bytes]
                 code = child.wait()
             except KeyboardInterrupt:
                 interrupted = True
@@ -152,7 +157,7 @@ def run(
         status = "incomplete"
     exit_code = code if code >= 0 else 128 - code
     excerpt = None
-    if directory and args.capture_output and tail and (code != 0 or args.pin):
+    if directory and capture_output and tail and (code != 0 or pin):
         try:
             (directory / "output-tail.log").write_bytes(tail)
             excerpt = "output-tail.log"
@@ -176,8 +181,9 @@ def run(
         "test_counts": counts,
         "output_bytes": output_bytes,
         "excerpt": excerpt,
-        "excerpt_truncated": bool(excerpt and output_bytes > CAPTURE_BYTES),
-        "pinned": args.pin,
+        "excerpt_truncated": bool(excerpt and output_bytes > capture_bytes),
+        "mode": mode,
+        "pinned": pin,
         "created_at": int(time.time()),
     }
     record_path = None
@@ -192,6 +198,7 @@ def run(
         json.dumps(
             {
                 "status": status,
+                "mode": mode,
                 "exit_code": exit_code,
                 "test_counts": record["test_counts"],
                 "source_stable": before == after,
@@ -240,6 +247,12 @@ def main() -> int:
     runner = actions.add_parser("run")
     runner.add_argument("task")
     runner.add_argument("--reporter", choices=("pytest", "vitest"))
+    runner.add_argument(
+        "--mode",
+        choices=("light", "medium", "strong"),
+        default="light",
+        help="light: metadata; medium: failed output; strong: pinned output",
+    )
     runner.add_argument("--capture-output", action="store_true")
     runner.add_argument("--pin", action="store_true")
     actions.add_parser("snapshot")

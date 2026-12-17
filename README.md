@@ -8,7 +8,7 @@
 npx skills add wilbert-t/task-evidence --skill task-evidence
 ```
 
-You can also copy [`skills/task-evidence/`](skills/task-evidence/) into your agent's skills directory. The runner itself requires only Python 3.11+ and Git. It works from a Git checkout with at least one commit.
+You can also copy [`skills/task-evidence/`](skills/task-evidence/) into your agent's skills directory, or give an agent the [online instructions](https://raw.githubusercontent.com/wilbert-t/task-evidence/main/skills/task-evidence/SKILL.md) and ask it to use the bundled script. A web-only chat can read the instructions. Running checks requires an agent or terminal with local shell access, Python 3.11+, and a Git checkout with at least one commit.
 
 ## Try it
 
@@ -19,10 +19,19 @@ python3 /path/to/task-evidence/scripts/task_evidence.py \
   run checkout-fix --reporter pytest -- python3 -m pytest tests -q
 ```
 
-- **Passes** retain the command, exit status, test totals when recognized, and a fingerprint of the Git state.
-- **Failures** can retain the last 32 KiB of output with `--capture-output`. Capture is opt-in and does not redact secrets.
-- **Handoffs** link to the JSON result and state the next step. Compare `snapshot` with the saved fingerprints before reusing a result. Dependencies and ignored files need their own checks.
-- **Retention** previews expired unpinned excerpts with `preview-expiry <task>`. It never deletes artifacts. Records are shared among worktrees of the same clone through the local Git metadata directory.
+### Modes
+
+| Mode | What it saves | Best for |
+|---|---|---|
+| `light` (default) | Command, exit code, recognized counts, and Git source fingerprint | Routine checks and the smallest footprint |
+| `medium` | The same record plus up to 32 KiB of output on failure | Debugging and review |
+| `strong` | The same record plus up to 128 KiB on success or failure, pinned | Release, migration, or incident evidence |
+
+Set `--mode medium` or `--mode strong` before the command separator. The same test command runs in every mode. Use Light when tool output might contain sensitive data. Capture performs no redaction.
+
+For **handoffs**, link the JSON result and state the next step. Compare `snapshot` with the saved fingerprints before reusing a result. Dependencies and ignored files need their own checks.
+
+For **retention**, use `preview-expiry <task>` to list unpinned excerpts beyond their retention period. The preview leaves files in place. Records are shared among worktrees of the same clone through the local Git metadata directory.
 
 ## Development
 

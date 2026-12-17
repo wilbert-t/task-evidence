@@ -14,7 +14,17 @@ python3 /path/to/task-evidence/scripts/task_evidence.py run checkout-fix --repor
 
 Use `--reporter vitest` for Vitest or omit `--reporter` for other commands. The helper prints one JSON record with the real command exit and any recognized test totals. It saves the details under `task-evidence/<task>/` in the shared Git metadata directory. The run is local to this clone, including its linked worktrees. A zero exit alone does not prove every required check ran.
 
-A routine pass saves metadata only. For output safe to store, pass `--capture-output` before `--` to retain up to 32 KiB at the end of a failed run. Add `--pin` to keep the excerpt for a successful milestone or protect a failure excerpt from expiry. Keep secrets and personal data out of arguments and captured output. Capture performs no redaction. If the runner reports `evidence_error`, the exit outcome still applies, but verify which evidence was saved.
+## Choose an evidence mode
+
+| Mode | Use it for | Saved output |
+|---|---|---|
+| Light (default) | Routine checks | Result metadata only |
+| Medium | Debugging a failure | Up to 32 KiB of output on failure |
+| Strong | Release, migration, or incident verification | Up to 128 KiB of output on success or failure, pinned |
+
+Pass `--mode medium` or `--mode strong` before `--`. The mode changes evidence retention. Run the project’s required check in every mode. Older `--capture-output` and `--pin` flags still work as overrides.
+
+Choose Light when the command might print secrets, personal data, or other sensitive material. Keep sensitive values out of command arguments in every mode. Capture performs no redaction. If the runner reports `evidence_error`, the exit outcome still applies, but verify which evidence was saved.
 
 ## Handoff
 

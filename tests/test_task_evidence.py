@@ -79,6 +79,26 @@ class TaskEvidenceTests(unittest.TestCase):
         self.assertTrue(result["excerpt_truncated"])
         self.assertEqual(path.with_name(result["excerpt"]).stat().st_size, 32768)
 
+    def test_medium_captures_failed_output_only(self):
+        _, passed_path, passed = self.run_check("print('ok')", "--mode", "medium")
+        self.assertEqual(passed["mode"], "medium")
+        self.assertIsNone(passed["excerpt"])
+        self.assertEqual(list(passed_path.parent.iterdir()), [passed_path])
+
+        _, failed_path, failed = self.run_check(
+            "print('x' * 70000); raise SystemExit(1)", "--mode", "medium", expected=1
+        )
+        self.assertFalse(failed["pinned"])
+        self.assertTrue(failed["excerpt_truncated"])
+        self.assertEqual(failed_path.with_name(failed["excerpt"]).stat().st_size, 32768)
+
+    def test_strong_pins_bounded_output_on_success(self):
+        brief, path, result = self.run_check("print('x' * 150000)", "--mode", "strong")
+        self.assertEqual(brief["mode"], "strong")
+        self.assertTrue(result["pinned"])
+        self.assertTrue(result["excerpt_truncated"])
+        self.assertEqual(path.with_name(result["excerpt"]).stat().st_size, 131072)
+
     def test_source_changes_invalidate_fingerprint(self):
         _, _, result = self.run_check("print('ok')")
         path = self.root / "untracked.py"
@@ -119,7 +139,9 @@ class TaskEvidenceTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("runner", HELPER)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        args = module.argparse.Namespace(capture_output=True, pin=False, reporter=None)
+        args = module.argparse.Namespace(
+            capture_output=True, pin=False, reporter=None, mode="light"
+        )
         with (
             patch.object(module.tempfile, "mkdtemp", side_effect=OSError("Disk full")),
             patch("builtins.print") as printer,
