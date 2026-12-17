@@ -33,6 +33,8 @@ For **handoffs**, link the JSON result and state the next step. Compare `snapsho
 
 For **retention**, use `preview-expiry <task>` to list unpinned excerpts beyond their retention period. The preview leaves files in place. Records are shared among worktrees of the same clone through the local Git metadata directory.
 
+For searches, diffs, API contracts, runtime logs, and conversation evaluations, see the [compact output guide](skills/task-evidence/references/compact-tool-output.md).
+
 ## Development
 
 Run `python3 -m unittest discover -s tests -v`. Tests use disposable Git repositories and Python subprocesses, with no network or additional packages.

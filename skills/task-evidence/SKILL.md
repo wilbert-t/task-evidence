@@ -1,6 +1,6 @@
 ---
 name: task-evidence
-description: Capture concise evidence from tests, builds, and lint checks in a Git project. Use for noisy verification, handoffs between coding agents, or resuming work after context compaction.
+description: Capture concise evidence from tests, builds, and lint checks in a Git project. Use for noisy verification, searches, diffs, logs, conversation evaluations, and cross-agent handoffs.
 license: MIT
 ---
 
@@ -25,6 +25,10 @@ Use `--reporter vitest` for Vitest or omit `--reporter` for other commands. The 
 Pass `--mode medium` or `--mode strong` before `--`. The mode changes evidence retention. Run the project’s required check in every mode. Older `--capture-output` and `--pin` flags still work as overrides.
 
 Choose Light when the command might print secrets, personal data, or other sensitive material. Keep sensitive values out of command arguments in every mode. Capture performs no redaction. If the runner reports `evidence_error`, the exit outcome still applies, but verify which evidence was saved.
+
+## Search and review
+
+For noisy searches, diffs, API contracts, logs, or conversation evaluations, use [Compact tool output](references/compact-tool-output.md). Report the scope, finding, and evidence pointers before opening more detail.
 
 ## Handoff
 
